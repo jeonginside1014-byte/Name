@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🌸 감정나무 다이어리</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    font-family:'Arial', sans-serif;
+    background:linear-gradient(to bottom,#fff7fb,#f8f4ff);
+    min-height:100vh;
+    color:#555;
+}
+
+.hidden{
+    display:none !important;
+}
+
+.screen{
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    flex-direction:column;
+}
+
+.card{
+    background:white;
+    padding:30px;
+    border-radius:25px;
+    box-shadow:0 5px 20px rgba(0,0,0,0.1);
+    width:90%;
+    max-width:700px;
+}
+
+h1{
+    text-align:center;
+    margin-bottom:15px;
+}
+
+.center{
+    text-align:center;
+}
+
+button{
+    border:none;
+    border-radius:15px;
+    padding:12px 22px;
+    cursor:pointer;
+    font-size:16px;
+    background:#ffd6e7;
+    transition:0.2s;
+}
+
+button:hover{
+    transform:scale(1.05);
+}
+
+#mainScreen{
+    position:relative;
+}
+
+#tree{
+    font-size:140px;
+    margin-top:50px;
+    animation:float 3s infinite ease-in-out;
+}
+
+@keyframes float{
+    0%{transform:translateY(0);}
+    50%{transform:translateY(-10px);}
+    100%{transform:translateY(0);}
+}
+
+#daysText{
+    margin-top:10px;
+}
+
+.diaryBtn{
+    margin-top:40px;
+    width:300px;
+    height:60px;
+    font-size:20px;
+    background:#ffe5b4;
+}
+
+#attendancePanel{
+    position:fixed;
+    top:20px;
+    right:20px;
+    width:260px;
+    background:white;
+    border-radius:20px;
+    padding:15px;
+    box-shadow:0 5px 15px rgba(0,0,0,0.15);
+}
+
+.closeBtn{
+    float:right;
+    cursor:pointer;
+    font-size:18px;
+}
+
+#stamps{
+    margin-top:10px;
+    line-height:2;
+    word-wrap:break-word;
+}
+
+.stamp{
+    font-size:24px;
+}
+
+textarea{
+    width:100%;
+    height:180px;
+    padding:12px;
+    border-radius:15px;
+    border:1px solid #ddd;
+    resize:none;
+    font-size:15px;
+}
+
+.questionBox{
+    background:#fff6da;
+    padding:15px;
+    border-radius:15px;
+    margin-bottom:15px;
+}
+
+.saveBtn{
+    background:#d8f3dc;
+}
+
+.homeBtn{
+    background:#e5dbff;
+}
+</style>
+</head>
+
+<body>
+
+<!-- 시작 화면 -->
+<div id="startScreen" class="screen">
+    <div class="card">
+        <h1>🌸 감정나무 다이어리 🌸</h1>
+        <p class="center">
+            매일 마음을 기록하고<br>
+            나만의 나무를 키워보세요.
+        </p>
+        <br>
+        <div class="center">
+            <button onclick="startApp()">START</button>
+        </div>
+    </div>
+</div>
+
+<!-- 메인 화면 -->
+<div id="mainScreen" class="screen hidden">
+    <div id="attendancePanel">
+        <span class="closeBtn" onclick="closeAttendance()">✖</span>
+        <h3>출석 현황</h3>
+        <div id="stamps"></div>
+    </div>
+
+    <div id="tree">🌱</div>
+    <h2 id="daysText">출석 0일째</h2>
+
+    <button class="diaryBtn" onclick="openDiary()">📔 오늘의 일기</button>
+</div>
+
+<!-- 일기 화면 -->
+<div id="diaryScreen" class="screen hidden">
+    <div class="card">
+        <h2>오늘의 질문</h2>
+        <br>
+        <div id="question" class="questionBox"></div>
+        <textarea id="diaryText" placeholder="오늘의 마음을 적어보세요..."></textarea>
+        <br><br>
+        <button class="saveBtn" onclick="saveDiary()">저장하기</button>
+        <button class="homeBtn" onclick="goHome()">돌아가기</button>
+    </div>
+</div>
+
+<script>
+let appData = {
+    attendanceCount: 0,
+    lastSavedDate: ""
+};
+
+const questions = [
+    "오늘 당신을 미소 짓게 만든 작은 일은 무엇인가요?",
+    "지금 마음의 날씨를 표현한다면 어떤가요?",
+    "오늘 나를 가장 힘들게 했던 생각이나 감정이 있나요?",
+    "오늘 누군가에게 들었던 말 중 가장 기억에 남는 것은?",
+    "내일의 나에게 한 마디 응원을 건넨다면?"
+];
+
+window.onload = function() {
+    const savedData = localStorage.getItem("emotionTreeData");
+    if (savedData) {
+        appData = JSON.parse(savedData);
+    }
+    updateMainScreen();
+};
+
+function startApp() {
+    document.getElementById("startScreen").classList.add("hidden");
+    document.getElementById("mainScreen").classList.remove("hidden");
+}
+
+function openDiary() {
+    const todayStr = new Date().toLocaleDateString();
+    
+    if (appData.lastSavedDate === todayStr) {
+        alert("오늘의 일기는 이미 작성했습니다! 내일 또 찾아주세요. 🌸");
+        return;
+    }
+
+    const randomIdx = Math.floor(Math.random() * questions.length);
+    document.getElementById("question").innerText = questions[randomIdx];
+    document.getElementById("diaryText").value = "";
+
+    document.getElementById("mainScreen").classList.add("hidden");
+    document.getElementById("diaryScreen").classList.remove("hidden");
+}
+
+function saveDiary() {
+    const text = document.getElementById("diaryText").value.trim();
+    if (!text) {
+        alert("내용을 입력해주세요!");
+        return;
+    }
+
+    const todayStr = new Date().toLocaleDateString();
+    
+    appData.attendanceCount += 1;
+    appData.lastSavedDate = todayStr;
+    
+    localStorage.setItem("emotionTreeData", JSON.stringify(appData));
+    
+    alert("오늘의 마음이 저장되었습니다. 나무가 자라납니다! ✨");
+    
+    updateMainScreen();
+    goHome();
+}
+
+function goHome() {
+    document.getElementById("diaryScreen").classList.add("hidden");
+    document.getElementById("mainScreen").classList.remove("hidden");
+}
+
+function closeAttendance() {
+    document.getElementById("attendancePanel").classList.add("hidden");
+}
+
+function updateMainScreen() {
+    const count = appData.attendanceCount;
+    
+    document.getElementById("daysText").innerText = `출석 ${count}일째`;
+    
+    const treeElement = document.getElementById("tree");
+    if (count === 0) {
+        treeElement.innerText = "🌱";
+    } else if (count >= 1 && count <= 3) {
+        treeElement.innerText = "🌿";
+    } else if (count >= 4 && count <= 6) {
+        treeElement.innerText = "🌳";
+    } else {
+        treeElement.innerText = "🌸";
+    }
+    
+    const stampsContainer = document.getElementById("stamps");
+    stampsContainer.innerHTML = "";
+    for (let i = 0; i < count; i++) {
+        stampsContainer.innerHTML += "<span class='stamp'>🌸</span>";
+    }
+    
+    document.getElementById("attendancePanel").classList.remove("hidden");
+}
+</script>
+
+</body>
+</html>
